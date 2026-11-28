@@ -81,7 +81,13 @@ function fitWrapToAd(el: HTMLElement, ins: HTMLElement) {
   const reserved = el.closest(".ff-home-ad--reserve");
   if (reserved instanceof HTMLElement) reserved.style.marginBottom = "";
 
+  // Ignore shrink and 1px noise. A real second size (placeholder → creative) still applies.
+  const prev = Number(el.dataset.appliedH || 0);
+  if (prev && creativeH < prev + 40) return;
+
   const h = `${creativeH}px`;
+  el.dataset.appliedH = String(creativeH);
+  el.dataset.collapsed = "";
   if (el.style.height === h && ins.style.height === h) return;
 
   ins.style.height = h;
@@ -109,14 +115,31 @@ function reserveHasCreative(el: HTMLElement): boolean {
   return el.offsetHeight > 20 || el.scrollHeight > 20;
 }
 
-/** Title slot keeps 250px for a real ad. Drop it when this browser gets no creative. */
+/** Old title reserve. Drop it once when this browser gets no creative. */
 function dropEmptyTitleReserve(el: HTMLElement) {
   if (reserveHasCreative(el)) return;
   const shell = el.closest(".ff-home-ad--reserve");
   if (!(shell instanceof HTMLElement)) return;
+  if (shell.style.minHeight === "0px" && shell.style.marginBottom === "0px") return;
   shell.style.minHeight = "0px";
   shell.style.height = "auto";
   shell.style.marginBottom = "0px";
+}
+
+/** Unfilled unit must not keep a tall empty box, and must not be collapsed twice. */
+function collapseEmpty(el: HTMLElement, ins: HTMLElement) {
+  dropEmptyTitleReserve(el);
+  if (el.dataset.collapsed === "1") return;
+  el.dataset.collapsed = "1";
+  el.dataset.appliedH = "";
+  ins.style.height = "0px";
+  ins.style.minHeight = "0px";
+  ins.style.maxHeight = "0px";
+  ins.style.overflow = "hidden";
+  el.style.height = "0px";
+  el.style.minHeight = "0px";
+  el.style.maxHeight = "0px";
+  el.style.overflow = "hidden";
 }
 
 /**
@@ -152,6 +175,8 @@ export function AdSlotClient({ html, slotKey }: Props) {
     el.style.maxHeight = "";
     el.style.minHeight = "";
     el.style.overflow = "";
+    el.dataset.appliedH = "";
+    el.dataset.collapsed = "";
     el.innerHTML = html;
 
     el.querySelectorAll("ins.adsbygoogle").forEach((node) => {
@@ -198,64 +223,62 @@ export function AdSlotClient({ html, slotKey }: Props) {
     }, 50);
 
     const ins = el.querySelector("ins.adsbygoogle");
-    const dropSoon = window.setTimeout(() => {
-      if (cancelled) return;
-      const node = el.querySelector("ins.adsbygoogle");
-      const started = node instanceof HTMLElement && Boolean(
-        node.getAttribute("data-ad-status") || node.getAttribute("data-adsbygoogle-status"),
-      );
-      const lib = window.adsbygoogle;
-      const libLoaded = Boolean(lib && lib.push !== Array.prototype.push);
-      if (!started && !libLoaded) dropEmptyTitleReserve(el);
-    }, 1200);
-    const dropLate = window.setTimeout(() => {
-      if (!cancelled) dropEmptyTitleReserve(el);
-    }, 3500);
-    const clearDrop = () => {
-      window.clearTimeout(dropSoon);
-      window.clearTimeout(dropLate);
-    };
 
     if (!(ins instanceof HTMLElement)) {
+      dropEmptyTitleReserve(el);
       return () => {
         cancelled = true;
         window.clearTimeout(pushTimer);
-        clearDrop();
       };
     }
 
-    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => fit()) : null;
+    let raf = 0;
+    let ro: ResizeObserver | null = null;
 
-    const fit = () => {
+    const settle = () => {
       if (cancelled) return;
       const status = (ins.getAttribute("data-ad-status") || "").toLowerCase();
       if (status === "unfilled" || status === "unfill-optimized") {
-        dropEmptyTitleReserve(el);
+        collapseEmpty(el, ins);
+        return;
       }
       fitWrapToAd(el, ins);
       const frame = ins.querySelector("iframe");
       if (frame instanceof HTMLElement) ro?.observe(frame);
     };
 
-    const mo = new MutationObserver(fit);
+    const schedule = () => {
+      if (cancelled || raf) return;
+      raf = window.requestAnimationFrame(() => {
+        raf = 0;
+        settle();
+      });
+    };
+
+    ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => schedule()) : null;
+
+    // Status and new iframe only. Watching style retriggers this on our own writes and blinks the page.
+    const mo = new MutationObserver(schedule);
     mo.observe(ins, {
       attributes: true,
-      attributeFilter: ["style", "data-ad-status", "data-adsbygoogle-status"],
+      attributeFilter: ["data-ad-status", "data-adsbygoogle-status"],
       childList: true,
       subtree: true,
     });
 
-    ro?.observe(ins);
-
-    const times = [400, 1000, 2000, 4000, 7000].map((ms) => window.setTimeout(fit, ms));
+    schedule();
+    // One late pass if the creative arrives without a mutation. Not a resize loop.
+    const late = window.setTimeout(() => {
+      if (!cancelled) schedule();
+    }, 3000);
 
     return () => {
       cancelled = true;
       mo.disconnect();
       ro?.disconnect();
       window.clearTimeout(pushTimer);
-      clearDrop();
-      for (const t of times) window.clearTimeout(t);
+      window.clearTimeout(late);
+      if (raf) window.cancelAnimationFrame(raf);
     };
   }, [html, slotKey]);
 

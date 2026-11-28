@@ -5,7 +5,7 @@ import { isAdminAdsHidden } from "@/src/server/adminNoAds";
 import { getAdPlacementVisibility } from "@/src/server/repositories/adPlacementRepository";
 import { getPublicAdSlot } from "@/src/server/repositories/adsRepository";
 
-/** Title ad. Home slot keeps 250px so the page does not jump when the ad paints. */
+/** Title ad. No empty 250px hole — height is set once when a real creative exists. */
 export async function HomeTitleDummyAd({
   slotKey = "home_below_title",
 }: {
@@ -24,29 +24,22 @@ export async function HomeTitleDummyAd({
           ? places.home.apk_below_actions
           : places.home.home_below_title;
   if (!visible) return null;
-  const reserve = slotKey === "home_below_title";
   if (process.env.NODE_ENV === "development") {
-    return <TitleAdShell reserve={reserve}><AdLayoutPreview wide /></TitleAdShell>;
+    return <TitleAdShell><AdLayoutPreview wide /></TitleAdShell>;
   }
   if (await isAdminAdsHidden()) return null;
   if (!slot) return null;
 
   return (
-    <TitleAdShell reserve={reserve}>
+    <TitleAdShell>
       <AdSlotClient html={slot.html} slotKey={slotKey} />
     </TitleAdShell>
   );
 }
 
-function TitleAdShell({
-  reserve,
-  children,
-}: {
-  reserve: boolean;
-  children: ReactNode;
-}) {
+function TitleAdShell({ children }: { children: ReactNode }) {
   return (
-    <div className={reserve ? "ff-home-ad ff-home-ad--reserve" : "ff-home-ad"}>
+    <div className="ff-home-ad">
       {children}
       <style>{`
         .ff-home-ad {
@@ -63,14 +56,18 @@ function TitleAdShell({
           overflow: visible;
           text-align: center;
         }
-        .ff-home-ad.ff-home-ad--reserve {
-          min-height: 250px;
+        .ff-home-ad:not(:has(iframe)) {
+          margin-bottom: 0;
         }
         .lite-redeem-inner .ff-home-ad,
         .ff-as-article-head .ff-home-ad {
           width: 100%;
           max-width: 100%;
           margin: 0 0 16px;
+        }
+        .lite-redeem-inner .ff-home-ad:not(:has(iframe)),
+        .ff-as-article-head .ff-home-ad:not(:has(iframe)) {
+          margin-bottom: 0;
         }
       `}</style>
     </div>
