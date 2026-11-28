@@ -10,6 +10,7 @@ import {
   isLiteCalculatorPath,
 } from "@/src/lib/gamePagePath";
 import { newsCategoryListingPath } from "@/src/lib/newsCategories";
+import { applyDiscoverCovers } from "@/src/lib/newsDiscoverCover";
 import { publicImageSrc } from "@/src/lib/publicImageSrc";
 
 export const FF_NEWS_HUB_LIMIT = 5;
@@ -132,7 +133,7 @@ export function FfNewsHub({
         aria-label="Latest news stories"
       >
         {visible.map((item) => {
-          const imageSrc = publicImageSrc(item.featureImage);
+          const imageSrc = applyDiscoverCovers(publicImageSrc(item.featureImage));
           return (
           <Link
             key={item.id}

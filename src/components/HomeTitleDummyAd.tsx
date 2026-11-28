@@ -1,10 +1,11 @@
+import type { ReactNode } from "react";
 import { AdLayoutPreview } from "@/src/components/AdLayoutPreview";
 import { AdSlotClient } from "@/src/components/AdSlotClient";
 import { isAdminAdsHidden } from "@/src/server/adminNoAds";
 import { getAdPlacementVisibility } from "@/src/server/repositories/adPlacementRepository";
 import { getPublicAdSlot } from "@/src/server/repositories/adsRepository";
 
-/** Responsive title ad — outer wrap only as tall as the creative. */
+/** Title ad. Home slot keeps 250px so the page does not jump when the ad paints. */
 export async function HomeTitleDummyAd({
   slotKey = "home_below_title",
 }: {
@@ -23,13 +24,30 @@ export async function HomeTitleDummyAd({
           ? places.home.apk_below_actions
           : places.home.home_below_title;
   if (!visible) return null;
-  if (process.env.NODE_ENV === "development") return <AdLayoutPreview wide />;
+  const reserve = slotKey === "home_below_title";
+  if (process.env.NODE_ENV === "development") {
+    return <TitleAdShell reserve={reserve}><AdLayoutPreview wide /></TitleAdShell>;
+  }
   if (await isAdminAdsHidden()) return null;
   if (!slot) return null;
 
   return (
-    <div className="ff-home-ad">
+    <TitleAdShell reserve={reserve}>
       <AdSlotClient html={slot.html} slotKey={slotKey} />
+    </TitleAdShell>
+  );
+}
+
+function TitleAdShell({
+  reserve,
+  children,
+}: {
+  reserve: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className={reserve ? "ff-home-ad ff-home-ad--reserve" : "ff-home-ad"}>
+      {children}
       <style>{`
         .ff-home-ad {
           display: block;
@@ -44,6 +62,9 @@ export async function HomeTitleDummyAd({
           border: 0;
           overflow: visible;
           text-align: center;
+        }
+        .ff-home-ad.ff-home-ad--reserve {
+          min-height: 250px;
         }
         .lite-redeem-inner .ff-home-ad,
         .ff-as-article-head .ff-home-ad {

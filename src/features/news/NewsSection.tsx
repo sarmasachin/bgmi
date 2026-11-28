@@ -11,6 +11,7 @@ import {
 import { formatNewsPublishedAtIst, latestNewsDateValue } from "@/src/lib/formatNewsPublishedAt";
 import { clampNewsListPage, newsListTotalPages, parseNewsListPage } from "@/src/lib/newsListPage";
 import { NewsPagination } from "@/src/features/news/NewsPagination";
+import { applyDiscoverCovers } from "@/src/lib/newsDiscoverCover";
 import { publicImageSrc } from "@/src/lib/publicImageSrc";
 import { renameLiteNewsPost } from "@/src/lib/renameLiteDisplayNames";
 import Link from "next/link";
@@ -142,7 +143,7 @@ export async function NewsSection({ page = 1, category, heading, listBasePath }:
       excerpt: renamed.excerpt ?? "",
       category: newsCategoryLabel(primary),
       publishedAt: formatNewsPublishedAtIst(latestNewsDateValue(renamed)),
-      featureImage: publicImageSrc(renamed.featureImage),
+      featureImage: applyDiscoverCovers(publicImageSrc(renamed.featureImage)),
       imageClass: `news-image-${(index % 5) + 1}`,
     };
   });

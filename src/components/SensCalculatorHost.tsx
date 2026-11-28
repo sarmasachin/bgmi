@@ -1,14 +1,21 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { FfCalculator } from "@/src/features/ffCalculator/FfCalculator";
-import "@/src/features/ffCalculator/ffCalculator.css";
-import { LiteSensCalculator } from "@/src/features/sensCalculator/LiteSensCalculator";
-import { SensCalculator } from "@/src/features/sensCalculator/SensCalculator";
 import { isBgmiLitePath, isHomeFfPath, isPubgMobileLitePath } from "@/src/lib/gamePagePath";
 import type { FfTrustBarItem } from "@/src/lib/ffTrustBar";
 import type { FfHomeCalcBanner } from "@/src/lib/homeCardsTypes";
+
+const FfCalculator = dynamic(() =>
+  import("@/src/features/ffCalculator/FfCalculator").then((mod) => mod.FfCalculator),
+);
+const LiteSensCalculator = dynamic(() =>
+  import("@/src/features/sensCalculator/LiteSensCalculator").then((mod) => mod.LiteSensCalculator),
+);
+const SensCalculator = dynamic(() =>
+  import("@/src/features/sensCalculator/SensCalculator").then((mod) => mod.SensCalculator),
+);
 
 type Props = {
   phoneModels: string[];
@@ -69,8 +76,7 @@ export function SensCalculatorHost({
     );
   }
 
-  const game =
-    pathname === "/pubg" || pathname.startsWith("/pubg/") ? "pubg" : "bgmi";
+  const game = pathname === "/pubg" || pathname.startsWith("/pubg/") ? "pubg" : "bgmi";
 
   return (
     <>

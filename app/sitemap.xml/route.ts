@@ -1,4 +1,5 @@
 import { getSiteUrl } from "@/src/lib/siteUrl";
+import { buildGoogleNewsSitemapEntries } from "@/src/server/sitemap/buildGoogleNewsSitemap";
 import {
   buildNewsSitemapEntries,
   buildPageSitemapEntries,
@@ -15,9 +16,10 @@ export const revalidate = 0;
 export async function GET() {
   const baseUrl = getSiteUrl();
   try {
-    const [pages, news] = await Promise.all([
+    const [pages, news, googleNews] = await Promise.all([
       buildPageSitemapEntries(),
       buildNewsSitemapEntries(),
+      buildGoogleNewsSitemapEntries(),
     ]);
     return xmlResponse(
       sitemapIndexToXml([
@@ -28,6 +30,15 @@ export async function GET() {
         {
           loc: `${baseUrl}/sitemap-news.xml`,
           lastmod: newestLastmod(news),
+        },
+        {
+          loc: `${baseUrl}/sitemap-google-news.xml`,
+          lastmod: newestLastmod(
+            googleNews.map((entry) => ({
+              loc: entry.loc,
+              lastmod: entry.publicationDate,
+            })),
+          ),
         },
       ]),
     );

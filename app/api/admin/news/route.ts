@@ -27,6 +27,7 @@ const seoFields = {
   socialDescription: z.string().optional(),
   socialImageAlt: z.string().optional(),
   metaKeywords: z.string().optional(),
+  schemaType: z.enum(["NewsArticle", "Article"]).optional(),
 };
 
 const categorySlugSchema = z

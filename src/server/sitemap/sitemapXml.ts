@@ -57,6 +57,38 @@ export function sitemapIndexToXml(
   return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${rows}\n</sitemapindex>\n`;
 }
 
+export type GoogleNewsSitemapEntry = {
+  loc: string;
+  title: string;
+  publicationDate: string;
+  publicationName: string;
+  language: string;
+};
+
+/** Google News sitemap. Only recent articles belong here. */
+export function googleNewsSitemapToXml(entries: GoogleNewsSitemapEntry[]): string {
+  const urls = entries
+    .map((entry) => {
+      return `  <url>
+    <loc>${escapeXml(entry.loc)}</loc>
+    <news:news>
+      <news:publication>
+        <news:name>${escapeXml(entry.publicationName)}</news:name>
+        <news:language>${escapeXml(entry.language)}</news:language>
+      </news:publication>
+      <news:publication_date>${escapeXml(entry.publicationDate)}</news:publication_date>
+      <news:title>${escapeXml(entry.title)}</news:title>
+    </news:news>
+  </url>`;
+    })
+    .join("\n");
+
+  const body = urls ? `\n${urls}\n` : "\n";
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">${body}</urlset>
+`;
+}
+
 export function escapeXml(value: string): string {
   return value
     .replaceAll("&", "&amp;")

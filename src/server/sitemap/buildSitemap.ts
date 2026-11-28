@@ -4,6 +4,7 @@ import {
   newsCategoryListingPath,
   newsCategoryRelatedContentPath,
 } from "@/src/lib/newsCategories";
+import { applyDiscoverCovers } from "@/src/lib/newsDiscoverCover";
 import { publicImageSrc } from "@/src/lib/publicImageSrc";
 import { getSiteUrl, toCanonicalUrl } from "@/src/lib/siteUrl";
 import { legalSlugToSitemapPath, pickLatestDate, toSitemapLastmodIst } from "@/src/lib/sitemapLastmod";
@@ -156,7 +157,7 @@ export async function buildNewsSitemapEntries(): Promise<SitemapUrlEntry[]> {
     const loc = `${baseUrl}${path}`;
     if (seen.has(loc)) continue;
     seen.add(loc);
-    const image = absoluteImage(item.featureImage);
+    const image = absoluteImage(applyDiscoverCovers(item.featureImage || ""));
     const articleLastmod = toSitemapLastmodIst(item.updatedAt);
     articles.push({
       loc,

@@ -1,3 +1,4 @@
+import { schemaHeadline } from "@/src/lib/newsContent";
 import { DEFAULT_OG_IMAGE_PATH } from "@/src/lib/socialMeta";
 
 type FaqInput = { question: string; answer: string };
@@ -6,6 +7,12 @@ function absoluteAsset(baseUrl: string, path: string) {
   const base = baseUrl.replace(/\/+$/, "");
   const p = path.startsWith("/") ? path : `/${path}`;
   return `${base}${p}`;
+}
+
+function absoluteContentUrl(baseUrl: string, value: string) {
+  const v = value.trim();
+  if (v.startsWith("https://") || v.startsWith("http://")) return v;
+  return absoluteAsset(baseUrl, v);
 }
 
 export function organizationSchema(baseUrl: string) {
@@ -167,7 +174,16 @@ export function newsArticleRatingFields(summary: {
   };
 }
 
-/** Hardened Article JSON-LD for news detail pages. No review or aggregateRating. */
+/** Article photo only. The site logo is not a news image. */
+export function newsArticleImageUrl(image?: string | null): string {
+  const value = image?.trim() ?? "";
+  if (!value) return "";
+  const path = value.split("?")[0].replace(/\\/g, "/").toLowerCase();
+  if (path.endsWith("/icon.png") || path === "icon.png") return "";
+  return value;
+}
+
+/** NewsArticle JSON-LD for news detail pages. No review or aggregateRating. */
 export function newsArticleSchema(options: {
   baseUrl: string;
   headline: string;
@@ -176,18 +192,19 @@ export function newsArticleSchema(options: {
   dateModified?: string | Date | null;
   image?: string | null;
   mainEntityOfPage: string;
+  schemaType?: "NewsArticle" | "Article";
 }) {
+  const imageUrl = newsArticleImageUrl(options.image);
   return {
     "@context": "https://schema.org",
-    "@type": "Article",
-    headline: options.headline,
+    "@type": options.schemaType === "Article" ? "Article" : "NewsArticle",
+    headline: schemaHeadline(options.headline),
     description: options.description || undefined,
     datePublished: options.datePublished ?? undefined,
     dateModified: options.dateModified ?? options.datePublished ?? undefined,
     author: {
-      "@type": "Organization",
-      name: "Sensitivity Settings",
-      url: options.baseUrl,
+      "@type": "Person",
+      name: "Akshay Sharma",
     },
     publisher: {
       "@type": "Organization",
@@ -196,9 +213,11 @@ export function newsArticleSchema(options: {
       logo: {
         "@type": "ImageObject",
         url: absoluteAsset(options.baseUrl, "/icon.png"),
+        width: 512,
+        height: 512,
       },
     },
-    image: options.image || absoluteAsset(options.baseUrl, DEFAULT_OG_IMAGE_PATH),
+    ...(imageUrl ? { image: [absoluteContentUrl(options.baseUrl, imageUrl)] } : {}),
     mainEntityOfPage: options.mainEntityOfPage,
   };
 }

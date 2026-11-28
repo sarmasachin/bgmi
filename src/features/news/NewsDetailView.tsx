@@ -4,7 +4,7 @@ import { HomeHeader } from "@/src/components/HomeHeader";
 import { NewsCommentSection } from "@/src/components/NewsCommentSection";
 import { RatingWidget } from "@/src/components/RatingWidget";
 import { SiteFooter } from "@/src/components/SiteFooter";
-import { extractNewsMeta, resolveNewsSeoDescription } from "@/src/lib/newsContent";
+import { extractNewsMeta, resolveNewsSchemaType, resolveNewsSeoDescription } from "@/src/lib/newsContent";
 import { sanitizeHtml } from "@/src/lib/sanitizeHtml";
 import {
   coerceNewsCategory,
@@ -16,17 +16,39 @@ import {
 import { NewsMoreFromGame } from "@/src/features/news/NewsMoreFromGame";
 import "@/src/features/news/newsDetail.css";
 import { getAdPlacementVisibility } from "@/src/server/repositories/adPlacementRepository";
+import { getPublicAdSlot } from "@/src/server/repositories/adsRepository";
 import { listApprovedCommentsByNewsId } from "@/src/server/repositories/commentsRepository";
 import { listNewsCategories } from "@/src/server/repositories/newsCategoryRepository";
 import { listPublishedNewsByCategory, resolveNewsCanonicalUrl } from "@/src/server/repositories/newsRepository";
 import { getRatingSummary } from "@/src/server/repositories/ratingSummaryRepository";
 import { getSettings } from "@/src/server/repositories/settingsRepository";
 import { getSiteUrl, toCanonicalUrl } from "@/src/lib/siteUrl";
-import { breadcrumbListSchema, newsArticleSchema } from "@/src/lib/schema";
+import { breadcrumbListSchema, newsArticleImageUrl, newsArticleSchema } from "@/src/lib/schema";
 import { ratingWidgetRemountKey } from "@/src/lib/ratingWidgetKey";
-import { buildSocialMetadata, DEFAULT_OG_IMAGE_PATH } from "@/src/lib/socialMeta";
+import { buildSocialMetadata } from "@/src/lib/socialMeta";
 import { formatNewsPublishedAtIst, latestNewsDateValue } from "@/src/lib/formatNewsPublishedAt";
+import {
+  applyDiscoverCovers,
+  NEWS_FEATURE_HEIGHT,
+  NEWS_FEATURE_WIDTH,
+} from "@/src/lib/newsDiscoverCover";
 import { publicImageSrc } from "@/src/lib/publicImageSrc";
+
+async function firstNewsAdKey(flags: {
+  news_detail_bottom: boolean;
+  news_detail_mid: boolean;
+  news_detail_top: boolean;
+}): Promise<string | null> {
+  const keys = [
+    flags.news_detail_bottom ? "news_detail_bottom" : "",
+    flags.news_detail_mid ? "news_detail_mid" : "",
+    flags.news_detail_top ? "news_detail_top" : "",
+  ].filter(Boolean);
+  for (const key of keys) {
+    if (await getPublicAdSlot(key)) return key;
+  }
+  return null;
+}
 import { renameLiteNewsPost } from "@/src/lib/renameLiteDisplayNames";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -60,7 +82,9 @@ export function buildNewsDetailMetadata(item: NewsDetailItem): Metadata {
   const socialTitle = meta.socialTitle?.trim() || pageTitle;
   const socialDescription = meta.socialDescription?.trim() || description;
   const imageAlt = meta.socialImageAlt?.trim() || item.title;
-  const image = publicImageSrc(meta.ogImageUrl) || publicImageSrc(item.featureImage);
+  const image = newsArticleImageUrl(
+    applyDiscoverCovers(publicImageSrc(meta.ogImageUrl) || publicImageSrc(item.featureImage)),
+  );
   const keywords = (meta.keywords ?? "")
     .split(",")
     .map((part) => part.trim())
@@ -72,7 +96,10 @@ export function buildNewsDetailMetadata(item: NewsDetailItem): Metadata {
     url: articleUrl,
     image,
     imageAlt,
+    imageWidth: image.includes("/news-covers/") ? NEWS_FEATURE_WIDTH : undefined,
+    imageHeight: image.includes("/news-covers/") ? NEWS_FEATURE_HEIGHT : undefined,
     type: "article",
+    omitDefaultImage: true,
   });
   const og = social.openGraph ?? {};
 
@@ -97,7 +124,7 @@ export async function NewsDetailView({ item: itemProp }: { item: NewsDetailItem 
   ) as unknown as NewsDetailItem;
   const meta = extractNewsMeta(item.content);
   const imageAlt = meta.socialImageAlt?.trim() || item.title;
-  const featureSrc = publicImageSrc(item.featureImage);
+  const featureSrc = applyDiscoverCovers(publicImageSrc(item.featureImage));
 
   const [adPlaces, settings, comments, categories, ratingSummary] = await Promise.all([
     getAdPlacementVisibility(),
@@ -107,6 +134,7 @@ export async function NewsDetailView({ item: itemProp }: { item: NewsDetailItem 
     getRatingSummary("news", item.id).catch(() => null),
   ]);
 
+  const newsAdKey = await firstNewsAdKey(adPlaces.newsArticle);
   const knownSlugs = categories.map((c) => c.slug);
   const primary = coerceNewsCategory(item.primaryCategory, knownSlugs);
   const categoryHref = newsCategoryListingPath(primary);
@@ -130,7 +158,7 @@ export async function NewsDetailView({ item: itemProp }: { item: NewsDetailItem 
         href: newsArticlePath(primary, renamed.slug || renamed.id),
         title: (renamed.title ?? "").trim() || "News",
         date: formatNewsPublishedAtIst(latestNewsDateValue(renamed)),
-        image: publicImageSrc(renamed.featureImage),
+        image: applyDiscoverCovers(publicImageSrc(renamed.featureImage)),
       };
     });
 
@@ -154,8 +182,11 @@ export async function NewsDetailView({ item: itemProp }: { item: NewsDetailItem 
     }),
     datePublished: item.publishedAt ?? item.createdAt,
     dateModified: item.updatedAt,
-    image: publicImageSrc(meta.ogImageUrl) || featureSrc || `${baseUrl}${DEFAULT_OG_IMAGE_PATH}`,
+    image: newsArticleImageUrl(
+      applyDiscoverCovers(publicImageSrc(meta.ogImageUrl) || featureSrc),
+    ),
     mainEntityOfPage: articleUrl,
+    schemaType: resolveNewsSchemaType(meta, item.title),
   });
 
   return (
@@ -185,7 +216,6 @@ export async function NewsDetailView({ item: itemProp }: { item: NewsDetailItem 
           <p className="news-detail-published">
             {formatNewsPublishedAtIst(latestNewsDateValue(item))}
           </p>
-          {adPlaces.newsArticle.news_detail_top ? <AdSlot slotKey="news_detail_top" /> : null}
           {featureSrc ? (
             <img
               className="news-detail-hero"
@@ -201,12 +231,11 @@ export async function NewsDetailView({ item: itemProp }: { item: NewsDetailItem 
             <div
               className="news-detail-body"
               dangerouslySetInnerHTML={{
-                __html: sanitizeHtml(String(item.content.html ?? "")),
+                __html: applyDiscoverCovers(sanitizeHtml(String(item.content.html ?? ""))),
               }}
             />
           ) : null}
-          {adPlaces.newsArticle.news_detail_mid ? <AdSlot slotKey="news_detail_mid" /> : null}
-          {adPlaces.newsArticle.news_detail_bottom ? <AdSlot slotKey="news_detail_bottom" /> : null}
+          {newsAdKey ? <AdSlot slotKey={newsAdKey} /> : null}
           <ClientErrorBoundary label="Rating">
             <RatingWidget
               key={ratingWidgetRemountKey("news", item.id)}

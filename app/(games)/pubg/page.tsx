@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { HomeTitleDummyAd } from "@/src/components/HomeTitleDummyAd";
+import { GamePageBody } from "@/src/features/games/GamePageBody";
 import { toCanonicalUrl } from "@/src/lib/siteUrl";
 import { buildSocialMetadata } from "@/src/lib/socialMeta";
 import { getFfPageCards } from "@/src/server/repositories/homeCardsRepository";
@@ -33,13 +35,15 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function PubgPage() {
-  // Shared UI lives in (games)/layout — title is RSC so LCP paints without client JS.
   const cards = await getFfPageCards("pubg");
   const title = cards.hero.title.trim() || fallbackTitle;
   return (
     <>
       <h1 className="main-title">{title}</h1>
       <HomeTitleDummyAd />
+      <Suspense fallback={null}>
+        <GamePageBody game="pubg" cards={cards} />
+      </Suspense>
     </>
   );
 }

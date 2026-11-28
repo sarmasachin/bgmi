@@ -1,13 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
-import { AdSlot } from "@/src/components/AdSlot";
 import { HomeHeader } from "@/src/components/HomeHeader";
-import { HomeAboveTrustAd } from "@/src/components/HomeAboveTrustAd";
-import { HomeTitleDummyAd } from "@/src/components/HomeTitleDummyAd";
-import { PubgMobileCodesPanel } from "@/src/components/PubgMobileCodesPanel";
 import { SiteFooter } from "@/src/components/SiteFooter";
-import { FfCalculator } from "@/src/features/ffCalculator/FfCalculator";
-import "@/src/features/ffCalculator/ffCalculator.css";
 import {
   buildCategoryNewsMetadata,
   CategoryNewsListingPage,
@@ -16,8 +10,6 @@ import {
   buildNewsDetailMetadata,
   NewsDetailView,
 } from "@/src/features/news/NewsDetailView";
-import { LiteSensCalculator } from "@/src/features/sensCalculator/LiteSensCalculator";
-import { SensCalculator } from "@/src/features/sensCalculator/SensCalculator";
 import { isNewsCategorySlug, newsCategoryListingPath } from "@/src/lib/newsCategories";
 import { isAdminLoggedIn } from "@/src/server/auth";
 import { listNewsCategorySlugs } from "@/src/server/repositories/newsCategoryRepository";
@@ -198,16 +190,13 @@ export default async function DynamicTemplatePage({ params, searchParams }: Prop
   }
   const allowDraftPreview = query.preview === "1" && (await isAdminLoggedIn());
 
-  const [page, phoneModels, settings] = await Promise.all([
-    getPageForSlug(slug, allowDraftPreview),
-    getCalculatorPhoneModels(),
-    getSettings(),
-  ]);
+  const page = await getPageForSlug(slug, allowDraftPreview);
   if (!page) {
     const news = await getPublishedNewsBySlug(slug);
     if (news) return <NewsDetailView item={news} />;
     notFound();
   }
+  const settings = await getSettings();
 
   const extracted = extractContentData(page.content);
   const articleHtml = extracted.html;
@@ -270,61 +259,20 @@ export default async function DynamicTemplatePage({ params, searchParams }: Prop
     );
   }
 
+  const phoneModels = await getCalculatorPhoneModels();
+  const { SlugCloneCalculator } = await import("@/src/features/games/SlugCloneCalculator");
   return (
-    <div className={isFreeFireClone ? "ff-clone-calc" : undefined}>
-      {header}
-      <h1 className={titleClassName}>{page.title}</h1>
-      <HomeTitleDummyAd />
-      <main className="page-container">
-        <AdSlot slotKey="home_above_calculator" />
-        {calculatorGame === "pubg-mobile-codes" ? (
-          <PubgMobileCodesPanel
-            key="pubg-mobile-codes"
-            phoneModels={phoneModels}
-            phoneBrand={extracted.phoneBrand || undefined}
-          />
-        ) : calculatorGame === "freefire" || calculatorGame === "freefire-max" ? (
-          <FfCalculator
-            key={calculatorGame}
-            isMax={calculatorGame === "freefire-max"}
-            trustBar={settings.ffTrustBar}
-            phoneBrand={extracted.phoneBrand || undefined}
-            aboveTrustAd={<HomeAboveTrustAd />}
-          />
-        ) : calculatorGame === "bgmi-lite" ? (
-          <>
-            <LiteSensCalculator
-              key="bgmi-lite"
-              phoneModels={phoneModels}
-              phoneBrand={extracted.phoneBrand || undefined}
-            />
-            <HomeAboveTrustAd />
-          </>
-        ) : (
-          <>
-            <SensCalculator
-              key={calculatorGame}
-              phoneModels={phoneModels}
-              game={calculatorGame === "pubg" ? "pubg" : "bgmi"}
-              phoneBrand={extracted.phoneBrand || undefined}
-            />
-            <HomeAboveTrustAd />
-          </>
-        )}
-        <AdSlot slotKey="home_between_tool_and_article" />
-      </main>
-      <div className="light-content-wrapper">
-        <div className="content-inner">
-          <div className="article">
-            {articleHtml ? (
-              <div dangerouslySetInnerHTML={{ __html: articleHtml }} />
-            ) : (
-              <p>No article content found for this clone.</p>
-            )}
-          </div>
-        </div>
-      </div>
-      <SiteFooter settings={settings} />
-    </div>
+    <SlugCloneCalculator
+      title={page.title}
+      titleClassName={titleClassName}
+      isFreeFireClone={isFreeFireClone}
+      articleHtml={articleHtml}
+      calculatorGame={calculatorGame}
+      phoneBrand={extracted.phoneBrand || ""}
+      phoneModels={phoneModels}
+      ffTrustBar={settings.ffTrustBar}
+      settings={settings}
+      header={header}
+    />
   );
 }

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { HomeTitleDummyAd } from "@/src/components/HomeTitleDummyAd";
+import { GamePageBody } from "@/src/features/games/GamePageBody";
 import { FREE_FIRE_INDIA_PATH } from "@/src/lib/gamePagePath";
 import { toCanonicalUrl } from "@/src/lib/siteUrl";
 import { buildSocialMetadata } from "@/src/lib/socialMeta";
@@ -53,6 +55,9 @@ export default async function FreeFireIndiaPage() {
     <>
       <h1 className="main-title ff-gradient-title">{title}</h1>
       <HomeTitleDummyAd />
+      <Suspense fallback={null}>
+        <GamePageBody game="freefire-india" cards={cards} />
+      </Suspense>
     </>
   );
 }
