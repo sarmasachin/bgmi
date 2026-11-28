@@ -119,6 +119,9 @@ export const SITEMAP_PATH_CONTENT_KEYS: Record<string, string[]> = {
   "/free-fire-max-stylish-name": ["settings:freeFireMaxStylishName"],
   "/news": ["settings:newsListingSeo"],
   "/contact": ["settings:contactSeo"],
+  "/gta-6-sensitivity-settings-calculator": ["settings:gta6Page"],
+  "/gta-6-cheat-code": ["settings:gta6Page"],
+  "/gta-6-apk": ["settings:gta6Page"],
 };
 
 export const SITEMAP_STATIC_PATHS = [
