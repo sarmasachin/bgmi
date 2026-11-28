@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { HomeTitleDummyAd } from "@/src/components/HomeTitleDummyAd";
 import { GamePageBody } from "@/src/features/games/GamePageBody";
 import { toCanonicalUrl } from "@/src/lib/siteUrl";
@@ -41,9 +40,7 @@ export default async function BgmiPage() {
     <>
       <h1 className="main-title">{title}</h1>
       <HomeTitleDummyAd />
-      <Suspense fallback={null}>
-        <GamePageBody game="bgmi" cards={cards} />
-      </Suspense>
+      <GamePageBody game="bgmi" cards={cards} />
     </>
   );
 }
