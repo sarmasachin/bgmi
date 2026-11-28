@@ -1,3 +1,4 @@
+import { publicPhoneModel } from "@/src/lib/publicPhoneModel";
 import { prisma, tryPrisma } from "@/src/server/dbSafe";
 import { mockTestimonials } from "@/src/server/repositories/testimonialsDummy";
 import {
@@ -30,7 +31,7 @@ function toPublic(row: TestimonialRecord): PublicTestimonial {
     rating: row.rating,
     message: row.message,
     game: row.game,
-    phoneModel: row.phoneModel,
+    phoneModel: publicPhoneModel(row.phoneModel),
     createdAt: row.createdAt.toISOString(),
   };
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { publicPhoneModel } from "@/src/lib/publicPhoneModel";
 import type { PublicTestimonial, TestimonialGame } from "@/src/server/repositories/testimonialsRepository";
 
 type Props = {
@@ -63,28 +64,14 @@ export function TestimonialsMarquee({ game, initialItems }: Props) {
     };
   }, [game, initialItems]);
 
-  const loopItems = useMemo(() => {
-    if (items.length === 0) return [];
-
-    // Fewer than 3: horizontal static row (no marquee / no fake duplicates).
-    if (items.length < 3) {
-      return items.map((item, index) => ({
+  const loopItems = useMemo(
+    () =>
+      items.map((item, index) => ({
         ...item,
-        loopKey: `static-${index}-${item.id}`,
-      }));
-    }
-
-    // 3+: seamless horizontal auto-scroll (exact 2 copies for -50% loop).
-    let base = [...items];
-    while (base.length < 4) {
-      base = base.concat(items);
-    }
-
-    return [
-      ...base.map((item, index) => ({ ...item, loopKey: `a-${index}-${item.id}` })),
-      ...base.map((item, index) => ({ ...item, loopKey: `b-${index}-${item.id}` })),
-    ];
-  }, [items]);
+        loopKey: `${item.id}-${index}`,
+      })),
+    [items],
+  );
 
   const durationSec = Math.max(28, items.length * 6);
   const gameLabel = GAME_LABEL[game];
@@ -115,21 +102,24 @@ export function TestimonialsMarquee({ game, initialItems }: Props) {
           className={`testimonials-marquee-track${isStatic ? " is-static" : ""}`}
           style={isStatic ? undefined : { animationDuration: `${durationSec}s` }}
         >
-          {loopItems.map((item) => (
-            <article className="testimonials-marquee-card" key={item.loopKey}>
-              <div className="testimonials-marquee-card-top">
-                <Stars value={item.rating} />
-                <span className="testimonials-marquee-game">
-                  {GAME_LABEL[item.game] ?? item.game}
-                </span>
-              </div>
-              <p className="testimonials-marquee-message">{item.message}</p>
-              <div className="testimonials-marquee-meta">
-                <strong>{item.name}</strong>
-                {item.phoneModel ? <span>· {item.phoneModel}</span> : null}
-              </div>
-            </article>
-          ))}
+          {loopItems.map((item) => {
+            const phone = publicPhoneModel(item.phoneModel);
+            return (
+              <article className="testimonials-marquee-card" key={item.loopKey}>
+                <div className="testimonials-marquee-card-top">
+                  <Stars value={item.rating} />
+                  <span className="testimonials-marquee-game">
+                    {GAME_LABEL[item.game] ?? item.game}
+                  </span>
+                </div>
+                <p className="testimonials-marquee-message">{item.message}</p>
+                <div className="testimonials-marquee-meta">
+                  <strong>{item.name}</strong>
+                  {phone ? <span>· {phone}</span> : null}
+                </div>
+              </article>
+            );
+          })}
         </div>
       </div>
     </section>

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { buildHomeRatingThankYouEmailHtml } from "@/src/lib/contactEmailTemplates";
+import { publicPhoneModel } from "@/src/lib/publicPhoneModel";
 import { checkRateLimit } from "@/src/server/rateLimit";
 import { getRequestIp } from "@/src/server/requestIp";
 import {
@@ -82,14 +83,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid testimonial payload" }, { status: 400 });
   }
 
-  const email = parsed.data.email?.trim().toLowerCase() || null;
+  const typedPhone = parsed.data.phoneModel?.trim() || "";
+  const phoneWasEmail = typedPhone.includes("@");
+  const email =
+    parsed.data.email?.trim().toLowerCase() ||
+    (phoneWasEmail ? typedPhone.toLowerCase() : null);
   const created = await createTestimonial({
     name: parsed.data.name,
     email,
     rating: parsed.data.rating,
     message: parsed.data.message,
     game: parsed.data.game,
-    phoneModel: parsed.data.phoneModel ?? null,
+    phoneModel: publicPhoneModel(typedPhone),
     showName: parsed.data.showName,
   });
 
