@@ -78,6 +78,9 @@ function fitWrapToAd(el: HTMLElement, ins: HTMLElement) {
 
   if (creativeH < 20) return;
 
+  const reserved = el.closest(".ff-home-ad--reserve");
+  if (reserved instanceof HTMLElement) reserved.style.marginBottom = "";
+
   const h = `${creativeH}px`;
   if (el.style.height === h && ins.style.height === h) return;
 
@@ -96,6 +99,26 @@ function fitWrapToAd(el: HTMLElement, ins: HTMLElement) {
   }
 }
 
+function reserveHasCreative(el: HTMLElement): boolean {
+  const ins = el.querySelector("ins.adsbygoogle");
+  if (ins instanceof HTMLElement) {
+    const status = (ins.getAttribute("data-ad-status") || "").toLowerCase();
+    if (status === "filled") return true;
+    return measureCreativeHeight(ins) > 20;
+  }
+  return el.offsetHeight > 20 || el.scrollHeight > 20;
+}
+
+/** Title slot keeps 250px for a real ad. Drop it when this browser gets no creative. */
+function dropEmptyTitleReserve(el: HTMLElement) {
+  if (reserveHasCreative(el)) return;
+  const shell = el.closest(".ff-home-ad--reserve");
+  if (!(shell instanceof HTMLElement)) return;
+  shell.style.minHeight = "0px";
+  shell.style.height = "auto";
+  shell.style.marginBottom = "0px";
+}
+
 /**
  * Injects ad HTML and re-executes inline <script> tags.
  * Width is the column. Height follows the creative so the bottom is not cut.
@@ -111,6 +134,7 @@ export function AdSlotClient({ html, slotKey }: Props) {
       document.documentElement.hasAttribute("data-admin-no-ads")
     ) {
       el.innerHTML = "";
+      dropEmptyTitleReserve(el);
       return;
     }
     const mobileOnly = el.closest("[data-mobile-only-ad]");
@@ -174,10 +198,29 @@ export function AdSlotClient({ html, slotKey }: Props) {
     }, 50);
 
     const ins = el.querySelector("ins.adsbygoogle");
+    const dropSoon = window.setTimeout(() => {
+      if (cancelled) return;
+      const node = el.querySelector("ins.adsbygoogle");
+      const started = node instanceof HTMLElement && Boolean(
+        node.getAttribute("data-ad-status") || node.getAttribute("data-adsbygoogle-status"),
+      );
+      const lib = window.adsbygoogle;
+      const libLoaded = Boolean(lib && lib.push !== Array.prototype.push);
+      if (!started && !libLoaded) dropEmptyTitleReserve(el);
+    }, 1200);
+    const dropLate = window.setTimeout(() => {
+      if (!cancelled) dropEmptyTitleReserve(el);
+    }, 3500);
+    const clearDrop = () => {
+      window.clearTimeout(dropSoon);
+      window.clearTimeout(dropLate);
+    };
+
     if (!(ins instanceof HTMLElement)) {
       return () => {
         cancelled = true;
         window.clearTimeout(pushTimer);
+        clearDrop();
       };
     }
 
@@ -185,6 +228,10 @@ export function AdSlotClient({ html, slotKey }: Props) {
 
     const fit = () => {
       if (cancelled) return;
+      const status = (ins.getAttribute("data-ad-status") || "").toLowerCase();
+      if (status === "unfilled" || status === "unfill-optimized") {
+        dropEmptyTitleReserve(el);
+      }
       fitWrapToAd(el, ins);
       const frame = ins.querySelector("iframe");
       if (frame instanceof HTMLElement) ro?.observe(frame);
@@ -207,6 +254,7 @@ export function AdSlotClient({ html, slotKey }: Props) {
       mo.disconnect();
       ro?.disconnect();
       window.clearTimeout(pushTimer);
+      clearDrop();
       for (const t of times) window.clearTimeout(t);
     };
   }, [html, slotKey]);

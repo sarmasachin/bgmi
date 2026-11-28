@@ -8911,6 +8911,8 @@ html {
   flex-direction: row;
   flex-wrap: nowrap;
   gap: 12px;
+  margin: 0;
+  list-style: none;
   overflow-x: auto;
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
@@ -8918,6 +8920,15 @@ html {
   scroll-padding-inline: 2px;
   padding: 4px 2px 12px;
   overscroll-behavior-x: contain;
+}
+
+.ff-news-hub-item {
+  display: flex;
+  flex: 0 0 min(78vw, 280px);
+  width: min(78vw, 280px);
+  max-width: 280px;
+  list-style: none;
+  scroll-snap-align: start;
 }
 
 .ff-news-hub-scroll::-webkit-scrollbar {
@@ -8933,9 +8944,9 @@ html {
   display: flex;
   flex-direction: column;
   gap: 0;
-  flex: 0 0 min(78vw, 280px);
-  width: min(78vw, 280px);
-  max-width: 280px;
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: none;
   min-height: 0;
   padding: 0;
   overflow: hidden;
@@ -8946,7 +8957,6 @@ html {
     #121820;
   text-decoration: none;
   box-sizing: border-box;
-  scroll-snap-align: start;
 }
 
 .ff-news-hub-card-image {
@@ -9082,7 +9092,7 @@ html {
 }
 
 @media (min-width: 800px) {
-  .ff-news-hub-card {
+  .ff-news-hub-item {
     flex-basis: 260px;
     width: 260px;
   }

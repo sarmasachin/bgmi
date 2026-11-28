@@ -127,19 +127,14 @@ export function FfNewsHub({
         </p>
       </div>
 
-      <div
-        className="ff-news-hub-scroll"
-        role="list"
-        aria-label="Latest news stories"
-      >
+      <ul className="ff-news-hub-scroll" aria-label="Latest news stories">
         {visible.map((item) => {
           const imageSrc = applyDiscoverCovers(publicImageSrc(item.featureImage));
           return (
+          <li key={item.id} className="ff-news-hub-item">
           <Link
-            key={item.id}
             href={item.href}
             className="ff-news-hub-card"
-            role="listitem"
           >
             {imageSrc ? (
               <img
@@ -166,9 +161,10 @@ export function FfNewsHub({
               </span>
             </span>
           </Link>
+          </li>
           );
         })}
-      </div>
+      </ul>
 
       <Link className="ff-news-hub-cta" href={viewAllHref}>
         {viewAllLabel}
