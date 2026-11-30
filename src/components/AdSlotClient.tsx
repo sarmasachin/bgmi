@@ -17,7 +17,8 @@ declare global {
 function isAdReady(ins: HTMLElement): boolean {
   const status = (ins.getAttribute("data-ad-status") || "").toLowerCase();
   if (status === "filled" || status === "unfill-optimized") return true;
-  return Boolean(ins.querySelector("iframe"));
+  if (ins.querySelector("iframe")) return true;
+  return measureCreativeHeight(ins) > 20;
 }
 
 /** Actual creative height — never the tall empty reserve AdSense leaves behind. */
@@ -223,10 +224,12 @@ export function AdSlotClient({ html, slotKey }: Props) {
       if (cancelled) return;
       const status = (ins.getAttribute("data-ad-status") || "").toLowerCase();
       const frameNow = ins.querySelector("iframe");
-      // Collapse only a finished unit with no iframe. A creative iframe stays up
-      // even when AdSense still says unfilled / unfill-optimized.
+      const creativeH = measureCreativeHeight(ins);
+      // Google often marks a link unit unfill-optimized and draws it in a div, not an iframe.
+      // Collapsing on status alone clips that 280px creative to height 0.
       if (
         (status === "unfilled" || status === "unfill-optimized") &&
+        creativeH < 20 &&
         !(frameNow instanceof HTMLElement)
       ) {
         collapseEmpty(el, ins);
