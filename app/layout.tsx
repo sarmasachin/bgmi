@@ -5,7 +5,8 @@ import { DeferredMarketingScripts } from "@/src/components/DeferredMarketingScri
 import { BlockAdminAds } from "@/src/components/admin/BlockAdminAds";
 import { GoogleVignetteScrollFix } from "@/src/components/GoogleVignetteScrollFix";
 import { PushSoftPrompt } from "@/src/components/PushSoftPrompt";
-import { FA_CSS, FA_SOLID_WOFF2 } from "@/src/lib/fontAwesome";
+import { FA_SOLID_WOFF2 } from "@/src/lib/fontAwesome";
+import "@/src/lib/fontAwesomeIcons.css";
 import { organizationSchema, websiteSchema } from "@/src/lib/schema";
 import {
   parseAdsenseSnippet,
@@ -26,12 +27,12 @@ import "./globals.css";
 const ADSENSE_CLIENT = "ca-pub-9467977262277079";
 const ADSENSE_AUTO_SRC = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`;
 
-/* Limit downloaded axis pressure; swap keeps text visible for LCP */
+/* Preload so the woff2 starts with the HTML, not after the CSS file. */
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
   display: "swap",
-  preload: false,
+  preload: true,
 });
 
 export const viewport: Viewport = {
@@ -156,31 +157,12 @@ export default async function RootLayout({
             <script async src={ADSENSE_AUTO_SRC} crossOrigin="anonymous" />
           </>
         )}
-        <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossOrigin="anonymous" />
-        {/* Preload FA font; CSS uses media=print→all so it does not block first paint (FCP). */}
         <link
           rel="preload"
           href={FA_SOLID_WOFF2}
           as="font"
           type="font/woff2"
           crossOrigin="anonymous"
-        />
-        {FA_CSS.map((href) => (
-          <link
-            key={href}
-            rel="stylesheet"
-            href={href}
-            media="print"
-            data-fa-css=""
-            // Inline script flips media to "all" after load — ignore that for hydration.
-            suppressHydrationWarning
-          />
-        ))}
-        <script
-          dangerouslySetInnerHTML={{
-            __html:
-              "(function(){function a(l){l.media='all'}document.querySelectorAll('link[data-fa-css]').forEach(function(l){if(l.sheet)a(l);else l.addEventListener('load',function(){a(l)})})})();",
-          }}
         />
       </head>
       <body>
@@ -192,7 +174,8 @@ export default async function RootLayout({
               ".main-title{color:#45c4b0;text-transform:uppercase;font-size:clamp(18px,4.6vw,36px);margin:24px auto 20px;text-align:center;letter-spacing:1px;line-height:1.25;width:100%;max-width:1100px;padding:0 16px;box-sizing:border-box}" +
               "h1.main-title.ff-gradient-title{background:linear-gradient(90deg,#ef4444 0%,#f97316 20%,#facc15 40%,#8bc34a 60%,#4dd0a1 80%,#4fc3f7 100%);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:900}" +
               ".home-header-spacer{width:100%;display:block;height:108px}" +
-              "@media (min-width:851px){.home-header-spacer{height:64px}}",
+              "@media (min-width:851px){.home-header-spacer{height:64px}}" +
+              ".ff-home-ad.ff-home-ad--reserve{display:block;width:min(1100px,95%);max-width:100%;min-height:250px;margin:0 auto 16px;box-sizing:border-box}",
           }}
         />
         <DiwaliDecorProvider enabled={showDiwaliDiyas}>

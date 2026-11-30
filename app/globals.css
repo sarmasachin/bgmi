@@ -1500,7 +1500,7 @@ button {
 .article a,
 .article a:link,
 .article a:visited {
-  color: #0d9488;
+  color: #0f766e;
   text-decoration: underline;
   text-underline-offset: 3px;
   text-decoration-thickness: 1.5px;
@@ -1510,12 +1510,12 @@ button {
 /* Override pasted/editor inline black so links stay visible on light articles */
 .article a[style*="color"],
 .article a [style*="color"] {
-  color: #0d9488 !important;
+  color: #0f766e !important;
 }
 
 .article a:hover,
 .article a:focus-visible {
-  color: #0f766e;
+  color: #115e59;
 }
 
 .article a *,
@@ -1527,7 +1527,7 @@ button {
 .faq-accordion-answer a,
 .faq-accordion-answer a:link,
 .faq-accordion-answer a:visited {
-  color: #0d9488;
+  color: #0f766e;
   text-decoration: underline;
   text-underline-offset: 3px;
   font-weight: 600;
@@ -1535,7 +1535,7 @@ button {
 
 .faq-accordion-answer a:hover,
 .faq-accordion-answer a:focus-visible {
-  color: #0f766e;
+  color: #115e59;
 }
 
 .article ul {
@@ -3038,7 +3038,7 @@ footer,
 }
 
 .news-detail-card a:hover {
-  color: #0d9488;
+  color: #115e59;
 }
 
 .news-detail-card b,
@@ -10259,7 +10259,7 @@ html {
 
 .lite-redeem-page .ff-as-breadcrumb-list a:hover,
 .lite-stylish-page .ff-as-breadcrumb-list a:hover {
-  color: #0d9488;
+  color: #115e59;
 }
 
 .lite-redeem-page .ff-as-breadcrumb-list li:not(:last-child)::after,

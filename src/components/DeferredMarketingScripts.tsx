@@ -16,7 +16,7 @@ type Props = {
   adsense?: DeferredScriptPayload | null;
   /** AdSense delay after open (ms). Short so impressions are not lost. */
   adsenseDelayMs?: number;
-  /** Analytics delay after open (ms). Longer — less impact on INP/LCP. */
+  /** Analytics delay after open (ms). Must elapse before gtag runs. */
   analyticsDelayMs?: number;
 };
 
@@ -60,7 +60,7 @@ export function DeferredMarketingScripts({
   analytics,
   adsense,
   adsenseDelayMs = 1200,
-  analyticsDelayMs = 4500,
+  analyticsDelayMs = 10000,
 }: Props) {
   const pathname = usePathname();
 
@@ -96,14 +96,9 @@ export function DeferredMarketingScripts({
     }
 
     if (analytics) {
+      // Idle can fire in the first second. Wait the full delay so gtag
+      // does not parse on the main thread during load.
       timers.push(window.setTimeout(runAnalytics, analyticsDelayMs));
-      if ("requestIdleCallback" in window) {
-        idleIds.push(
-          window.requestIdleCallback(runAnalytics, {
-            timeout: analyticsDelayMs + 1500,
-          }),
-        );
-      }
     }
 
     return () => {

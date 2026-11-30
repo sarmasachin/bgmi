@@ -5,7 +5,7 @@ import { isAdminAdsHidden } from "@/src/server/adminNoAds";
 import { getAdPlacementVisibility } from "@/src/server/repositories/adPlacementRepository";
 import { getPublicAdSlot } from "@/src/server/repositories/adsRepository";
 
-/** Title ad. No empty 250px hole — height is set once when a real creative exists. */
+/** Title ad. Home slot keeps 250px so the page does not jump when the ad paints. */
 export async function HomeTitleDummyAd({
   slotKey = "home_below_title",
 }: {
@@ -24,22 +24,33 @@ export async function HomeTitleDummyAd({
           ? places.home.apk_below_actions
           : places.home.home_below_title;
   if (!visible) return null;
+  const reserve = slotKey === "home_below_title";
   if (process.env.NODE_ENV === "development") {
-    return <TitleAdShell><AdLayoutPreview wide /></TitleAdShell>;
+    return (
+      <TitleAdShell reserve={reserve}>
+        <AdLayoutPreview wide />
+      </TitleAdShell>
+    );
   }
   if (await isAdminAdsHidden()) return null;
   if (!slot) return null;
 
   return (
-    <TitleAdShell>
+    <TitleAdShell reserve={reserve}>
       <AdSlotClient html={slot.html} slotKey={slotKey} />
     </TitleAdShell>
   );
 }
 
-function TitleAdShell({ children }: { children: ReactNode }) {
+function TitleAdShell({
+  reserve,
+  children,
+}: {
+  reserve: boolean;
+  children: ReactNode;
+}) {
   return (
-    <div className="ff-home-ad">
+    <div className={reserve ? "ff-home-ad ff-home-ad--reserve" : "ff-home-ad"}>
       {children}
       <style>{`
         .ff-home-ad {
@@ -56,7 +67,11 @@ function TitleAdShell({ children }: { children: ReactNode }) {
           overflow: visible;
           text-align: center;
         }
-        .ff-home-ad:not(:has(iframe)) {
+        .ff-home-ad.ff-home-ad--reserve {
+          min-height: 250px;
+          margin-bottom: 16px;
+        }
+        .ff-home-ad:not(.ff-home-ad--reserve):not(:has(iframe)) {
           margin-bottom: 0;
         }
         .lite-redeem-inner .ff-home-ad,

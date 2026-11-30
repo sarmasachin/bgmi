@@ -23,8 +23,16 @@ function isAdReady(ins: HTMLElement): boolean {
 /** Actual creative height — never the tall empty reserve AdSense leaves behind. */
 function measureCreativeHeight(ins: HTMLElement): number {
   const iframe = ins.querySelector("iframe");
-  if (iframe instanceof HTMLElement && iframe.offsetHeight > 20) {
-    return Math.ceil(iframe.offsetHeight);
+  if (iframe instanceof HTMLElement) {
+    const styled = Number.parseFloat(iframe.style.height);
+    const attr = Number.parseFloat(iframe.getAttribute("height") || "");
+    const h = Math.max(
+      iframe.offsetHeight,
+      iframe.scrollHeight,
+      Number.isFinite(styled) ? styled : 0,
+      Number.isFinite(attr) ? attr : 0,
+    );
+    if (h > 20) return Math.ceil(h);
   }
 
   let childMax = 0;
@@ -98,37 +106,15 @@ function fitWrapToAd(el: HTMLElement, ins: HTMLElement) {
   el.style.display = "block";
 
   const shell = el.closest(".ff-home-ad, .ff-public-ad");
-  if (shell instanceof HTMLElement) {
+  if (shell instanceof HTMLElement && !shell.classList.contains("ff-home-ad--reserve")) {
     shell.style.minHeight = "0px";
     shell.style.height = "auto";
     shell.style.display = "block";
   }
 }
 
-function reserveHasCreative(el: HTMLElement): boolean {
-  const ins = el.querySelector("ins.adsbygoogle");
-  if (ins instanceof HTMLElement) {
-    const status = (ins.getAttribute("data-ad-status") || "").toLowerCase();
-    if (status === "filled") return true;
-    return measureCreativeHeight(ins) > 20;
-  }
-  return el.offsetHeight > 20 || el.scrollHeight > 20;
-}
-
-/** Old title reserve. Drop it once when this browser gets no creative. */
-function dropEmptyTitleReserve(el: HTMLElement) {
-  if (reserveHasCreative(el)) return;
-  const shell = el.closest(".ff-home-ad--reserve");
-  if (!(shell instanceof HTMLElement)) return;
-  if (shell.style.minHeight === "0px" && shell.style.marginBottom === "0px") return;
-  shell.style.minHeight = "0px";
-  shell.style.height = "auto";
-  shell.style.marginBottom = "0px";
-}
-
 /** Unfilled unit must not keep a tall empty box, and must not be collapsed twice. */
 function collapseEmpty(el: HTMLElement, ins: HTMLElement) {
-  dropEmptyTitleReserve(el);
   if (el.dataset.collapsed === "1") return;
   el.dataset.collapsed = "1";
   el.dataset.appliedH = "";
@@ -157,7 +143,6 @@ export function AdSlotClient({ html, slotKey }: Props) {
       document.documentElement.hasAttribute("data-admin-no-ads")
     ) {
       el.innerHTML = "";
-      dropEmptyTitleReserve(el);
       return;
     }
     const mobileOnly = el.closest("[data-mobile-only-ad]");
@@ -225,7 +210,6 @@ export function AdSlotClient({ html, slotKey }: Props) {
     const ins = el.querySelector("ins.adsbygoogle");
 
     if (!(ins instanceof HTMLElement)) {
-      dropEmptyTitleReserve(el);
       return () => {
         cancelled = true;
         window.clearTimeout(pushTimer);
@@ -238,9 +222,26 @@ export function AdSlotClient({ html, slotKey }: Props) {
     const settle = () => {
       if (cancelled) return;
       const status = (ins.getAttribute("data-ad-status") || "").toLowerCase();
-      if (status === "unfilled" || status === "unfill-optimized") {
+      const frameNow = ins.querySelector("iframe");
+      // Collapse only a finished unit with no iframe. A creative iframe stays up
+      // even when AdSense still says unfilled / unfill-optimized.
+      if (
+        (status === "unfilled" || status === "unfill-optimized") &&
+        !(frameNow instanceof HTMLElement)
+      ) {
         collapseEmpty(el, ins);
         return;
+      }
+      if (el.dataset.collapsed === "1") {
+        el.dataset.collapsed = "";
+        ins.style.height = "";
+        ins.style.minHeight = "";
+        ins.style.maxHeight = "";
+        ins.style.overflow = "";
+        el.style.height = "";
+        el.style.minHeight = "";
+        el.style.maxHeight = "";
+        el.style.overflow = "";
       }
       fitWrapToAd(el, ins);
       const frame = ins.querySelector("iframe");
