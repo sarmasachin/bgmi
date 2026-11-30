@@ -16,7 +16,6 @@ import {
 import { NewsMoreFromGame } from "@/src/features/news/NewsMoreFromGame";
 import "@/src/features/news/newsDetail.css";
 import { getAdPlacementVisibility } from "@/src/server/repositories/adPlacementRepository";
-import { getPublicAdSlot } from "@/src/server/repositories/adsRepository";
 import { listApprovedCommentsByNewsId } from "@/src/server/repositories/commentsRepository";
 import { listNewsCategories } from "@/src/server/repositories/newsCategoryRepository";
 import { listPublishedNewsByCategory, resolveNewsCanonicalUrl } from "@/src/server/repositories/newsRepository";
@@ -33,22 +32,6 @@ import {
   NEWS_FEATURE_WIDTH,
 } from "@/src/lib/newsDiscoverCover";
 import { publicImageSrc } from "@/src/lib/publicImageSrc";
-
-async function firstNewsAdKey(flags: {
-  news_detail_bottom: boolean;
-  news_detail_mid: boolean;
-  news_detail_top: boolean;
-}): Promise<string | null> {
-  const keys = [
-    flags.news_detail_bottom ? "news_detail_bottom" : "",
-    flags.news_detail_mid ? "news_detail_mid" : "",
-    flags.news_detail_top ? "news_detail_top" : "",
-  ].filter(Boolean);
-  for (const key of keys) {
-    if (await getPublicAdSlot(key)) return key;
-  }
-  return null;
-}
 import { renameLiteNewsPost } from "@/src/lib/renameLiteDisplayNames";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -134,7 +117,6 @@ export async function NewsDetailView({ item: itemProp }: { item: NewsDetailItem 
     getRatingSummary("news", item.id).catch(() => null),
   ]);
 
-  const newsAdKey = await firstNewsAdKey(adPlaces.newsArticle);
   const knownSlugs = categories.map((c) => c.slug);
   const primary = coerceNewsCategory(item.primaryCategory, knownSlugs);
   const categoryHref = newsCategoryListingPath(primary);
@@ -216,6 +198,7 @@ export async function NewsDetailView({ item: itemProp }: { item: NewsDetailItem 
           <p className="news-detail-published">
             {formatNewsPublishedAtIst(latestNewsDateValue(item))}
           </p>
+          {adPlaces.newsArticle.news_detail_top ? <AdSlot slotKey="news_detail_top" /> : null}
           {featureSrc ? (
             <img
               className="news-detail-hero"
@@ -235,7 +218,8 @@ export async function NewsDetailView({ item: itemProp }: { item: NewsDetailItem 
               }}
             />
           ) : null}
-          {newsAdKey ? <AdSlot slotKey={newsAdKey} /> : null}
+          {adPlaces.newsArticle.news_detail_mid ? <AdSlot slotKey="news_detail_mid" /> : null}
+          {adPlaces.newsArticle.news_detail_bottom ? <AdSlot slotKey="news_detail_bottom" /> : null}
           <ClientErrorBoundary label="Rating">
             <RatingWidget
               key={ratingWidgetRemountKey("news", item.id)}
